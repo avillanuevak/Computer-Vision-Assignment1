@@ -128,6 +128,32 @@ def to_center(desc: List[np.ndarray], kp: List[cv2.KeyPoint]) -> List[np.ndarray
     """
 
     # student_code start
+    num_images = len(desc)
+    center = int(np.floor(num_images / 2))
+
+    homographies = []
+    for i in range(num_images - 1):
+        matches = mapping.calculate_matches(desc[i], desc[i + 1])
+        H, _ = get_transform(kp[i], kp[i + 1], matches=matches)
+        homographies.append(H)
+
+    homographies_centered = []
+    for i in range(num_images):
+        if i == center:
+            homographies_centered.append(np.eye(3, dtype=np.float32))
+        elif i < center:
+            H = np.eye(3, dtype=np.float32)
+            for j in range (i, center):
+                H = homographies[j] @ H
+            homographies_centered.append(H)
+        else:
+            H = np.eye(3, dtype=np.float32)
+            for j in range (center, i):
+                H = inv(homographies[j]) @ H
+            homographies_centered.append(H)
+
+    H_center = homographies_centered.copy()
+
     # student_code end
 
     return H_center
@@ -159,6 +185,36 @@ def get_panorama_extents(images: List[np.ndarray], H: List[np.ndarray]) -> Tuple
     """
 
     # student_code start
+
+    num_images = len(images)
+    corners = []
+
+    for i in range(num_images):
+        height, width = images[i].shape[:2]
+        corner1 = np.array([0, 0], dtype=np.float32)
+        corner2 = np.array([0, height - 1], dtype=np.float32)
+        corner3 = np.array([width - 1, 0], dtype=np.float32)
+        corner4 = np.array([width - 1, height - 1], dtype=np.float32)
+
+        corners_stacked = np.vstack((corner1, corner2, corner3, corner4))
+        corners_stacked = corners_stacked.reshape(-1, 1, 2)
+
+        corners.append(cv2.perspectiveTransform(corners_stacked, H[i]).reshape(-1, 2))
+    
+    corners = np.vstack(corners)
+
+    min_x, min_y = np.min(corners, axis=0)
+    max_x, max_y = np.max(corners, axis=0)
+
+    width = int(np.ceil(max_x - min_x))
+    height = int(np.ceil(max_y - min_y))
+
+    T = np.array([
+        [1, 0, abs(min_x)],
+        [0, 1, abs(min_y)],
+        [0, 0, 1],
+    ], dtype=np.float32)
+
     # student_code end
 
     return T, width, height

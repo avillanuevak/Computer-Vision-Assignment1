@@ -78,6 +78,42 @@ def get_blended(images: List[np.ndarray], width: int, height: int, H: List[np.nd
     """
     
     # student_code start
+
+    weighted_cols = np.zeros((height, width, 3), dtype=np.float32)
+    alpha_sum = np.zeros((height, width), dtype=np.float32)
+    num_images = len(images)
+
+    for i in range(num_images):
+        img = images[i]
+        hom = H[i]
+
+        img_height, img_width = img.shape[:2]
+        alpha = np.ones((img_height, img_width), dtype=np.float32)
+        alpha[0, :] = 0
+        alpha[-1, :] = 0
+        alpha[:, 0] = 0
+        alpha[:, -1] = 0
+
+        alpha = ndimage.distance_transform_edt(alpha)
+        #print(alpha.max())
+        alpha = alpha / alpha.max()
+
+        trans = T @ hom
+
+        warped_img = cv2.warpPerspective(img, trans, (width, height))
+        warped_alpha = cv2.warpPerspective(alpha, trans, (width, height))
+
+        stacked_warped_alpha = np.stack((warped_alpha, warped_alpha, warped_alpha), axis=-1)
+        weighted_cols += warped_img * stacked_warped_alpha
+        alpha_sum += warped_alpha
+
+    result = np.zeros((height, width, 3), dtype=np.float32)
+    valid = alpha_sum > 0
+    stacked_alpha_sum = np.stack((alpha_sum, alpha_sum, alpha_sum), axis = -1)
+    result[valid] = weighted_cols[valid] / stacked_alpha_sum[valid]
+
+    result = np.clip(result, 0, 255).astype(np.uint8)
+
     # student_code end
 
     return result

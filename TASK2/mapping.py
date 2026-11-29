@@ -4,7 +4,7 @@ import numpy as np
 import cv2
 
 
-def calculate_matches(des1: np.ndarray, des2: np.ndarray) -> List[int]:
+def calculate_matches(des1: np.ndarray, des2: np.ndarray) -> List[cv2.DMatch]:
     """
     Search for matching SIFT descriptors in two consecutive images
     with k- nearest neighbour search, using k = 2
