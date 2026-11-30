@@ -38,7 +38,7 @@ def get_panorama_data(path: str) -> Tuple[List[np.ndarray], List[cv2.KeyPoint], 
     all_descriptors = []
 
     # Get sorted list of image files
-    files = sorted(glob.glob(os.path.join(path, '*.jpg')))
+    files = sorted(glob.glob(os.path.join(path, '*.jpg')) + glob.glob(os.path.join(path, '*.png')))
     
     sift = cv2.SIFT_create()
     
